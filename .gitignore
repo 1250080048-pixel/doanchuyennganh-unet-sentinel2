@@ -1,0 +1,27 @@
+# Môi trường ảo và cache Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Dữ liệu ảnh lớn và file tải dở
+data/*.tif
+data/*.tiff
+data/*.crdownload
+!data/label.tif
+
+# Mô hình và kết quả ảnh lớn
+*.pth
+*.pt
+outputs/*.tif
+outputs/*.png
+
+# Thư mục thử nghiệm và IDE
+New folder/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Bí mật
+.env

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phân đoạn khu vực xây dựng từ Sentinel-2</title>
+<style>
+  :root { --p:#1565c0; --pd:#0d47a1; --bg:#f4f6fb; --card:#fff; --tx:#1f2937;
+          --mu:#6b7280; --bd:#e5e7eb; --er:#c62828; }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+  header{background:linear-gradient(135deg,var(--p),var(--pd));color:#fff;padding:32px 20px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:1.65rem}
+  header p{margin:0;opacity:.9;font-size:.95rem}
+  main{max-width:1080px;margin:24px auto;padding:0 20px 48px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:22px 24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .card h2{font-size:1.1rem;margin:0 0 16px}
+
+  .drop{border:2px dashed #b0bec5;border-radius:12px;padding:32px 16px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.drag{background:#e8f0fe;border-color:var(--p)}
+  .drop .big{font-size:2rem}
+  .drop strong{display:block;margin-top:4px}
+  .drop small{color:var(--mu)}
+  #file{display:none}
+  .fileinfo{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 14px;background:#eef7ee;border-radius:8px;font-size:.93rem}
+  .fileinfo .n{font-weight:600;word-break:break-all}
+  .fileinfo .s{color:var(--mu);white-space:nowrap;margin-left:12px}
+
+  .methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+  .method{position:relative;cursor:pointer}
+  .method input{position:absolute;opacity:0;pointer-events:none}
+  .method .box{display:block;border:2px solid var(--bd);border-radius:10px;padding:12px 14px;height:100%}
+  .method b{display:block;margin-bottom:2px}
+  .method small{color:var(--mu)}
+  .method input:checked + .box{border-color:var(--p);background:#f0f6ff}
+
+  .actions{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:8px;border:1px solid var(--p);
+       background:var(--p);color:#fff;font-weight:600;font-size:.97rem;cursor:pointer;text-decoration:none}
+  .btn:hover:not(:disabled){background:var(--pd)}
+  .btn:disabled{background:#9e9e9e;border-color:#9e9e9e;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--p)}
+  .btn.ghost:hover{background:#e8f0fe}
+  .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .status{color:var(--mu);font-size:.93rem}
+  .alert{margin-top:14px;padding:12px 14px;border-radius:8px;background:#ffebee;color:var(--er);border:1px solid #ffcdd2}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+  .stat{border:1px solid var(--bd);border-radius:12px;padding:16px}
+  .stat.hl{border-color:var(--p);background:#f0f6ff}
+  .stat .l{color:var(--mu);font-size:.85rem}
+  .stat .v{font-size:1.5rem;font-weight:700;margin-top:4px}
+  .stat .note{color:var(--mu);font-size:.8rem;margin-top:4px}
+  .preview img{width:100%;border-radius:10px;border:1px solid var(--bd);background:#fff}
+  .meta{color:var(--mu);font-size:.85rem;margin-top:10px}
+  .dl{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+
+  ol.m{padding-left:20px;color:#374151;font-size:.95rem}
+  ol.m li{margin-bottom:6px}
+  footer{text-align:center;color:var(--mu);font-size:.85rem;padding:20px}
+  @media (max-width:600px){ header h1{font-size:1.3rem} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Phân đoạn khu vực xây dựng từ ảnh Sentinel-2</h1>
+    <p>Khu vực thử nghiệm: TP. Hồ Chí Minh · Đồ án chuyên ngành Công nghệ phần mềm</p>
+  </div>
+</header>
+
+<main>
+
+  <section class="card">
+    <h2>1. Tải ảnh và chọn phương pháp</h2>
+
+    <div class="drop" id="drop" tabindex="0">
+      <div class="big">🛰️</div>
+      <strong>Kéo thả tệp GeoTIFF vào đây, hoặc bấm để chọn</strong>
+      <small>.tif hoặc .tiff, 6 băng theo thứ tự B02, B03, B04, B08, B11, B12</small>
+    </div>
+    <input type="file" id="file" accept=".tif,.tiff">
+
+    <div class="fileinfo" id="finfo" hidden>
+      <span class="n" id="fname"></span>
+      <span class="s" id="fsize"></span>
+    </div>
+
+    <div class="methods">
+      <label class="method">
+        <input type="radio" name="method" value="ndbi" checked>
+        <span class="box">
+          <b>Ngưỡng Otsu trên NDBI</b>
+          <small>Phương pháp đối chứng, không cần huấn luyện, chạy nhanh.</small>
+        </span>
+      </label>
+      <label class="method">
+        <input type="radio" name="method" value="unet">
+        <span class="box">
+          <b>U-Net (đã huấn luyện)</b>
+          <small>Mô hình học sâu ResNet34, chạy chậm hơn trên CPU.</small>
+        </span>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="run" disabled>Chạy dự đoán</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="alert" id="err" hidden></div>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2 id="mname">Kết quả</h2>
+
+    <div class="grid">
+      <div class="stat hl">
+        <div class="l">Tỉ lệ xây dựng</div>
+        <div class="v" id="sRatio">–</div>
+        <div class="note" id="sRatioNote"></div>
+      </div>
+      <div class="stat">
+        <div class="l">Diện tích xây dựng</div>
+        <div class="v" id="sKm2">–</div>
+        <div class="note" id="sKm2Note"></div>
+      </div>
+      <div class="stat">
+        <div class="l">Vùng có dữ liệu trong khung ảnh</div>
+        <div class="v" id="sCov">–</div>
+        <div class="note" id="sCovNote"></div>
+      </div>
+      <div class="stat">
+        <div class="l">Ngưỡng Otsu (NDBI)</div>
+        <div class="v" id="sThr">–</div>
+        <div class="note" id="sThrNote"></div>
+      </div>
+    </div>
+
+    <div class="preview">
+      <img id="prev" alt="Ảnh màu thật và khu vực xây dựng">
+    </div>
+    <div class="meta" id="meta"></div>
+
+    <div class="dl">
+      <a class="btn" id="dlMask" download="mask_xay_dung.tif">Tải mặt nạ (GeoTIFF)</a>
+      <a class="btn ghost" id="dlPng" download="ket_qua.png">Tải ảnh so sánh (PNG)</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Phương pháp</h2>
+    <ol class="m">
+      <li>Chuyển giá trị phản xạ về thang 0–1 và tính NDVI, NDBI theo công thức chuẩn.</li>
+      <li>Pixel không có dữ liệu (giá trị 0 hoặc NaN) được loại khỏi mọi tính toán.</li>
+      <li>Ngưỡng Otsu được chọn trên các pixel có dữ liệu. Pixel là xây dựng khi NDBI vượt ngưỡng và NDVI nhỏ hơn 0,2.</li>
+      <li>U-Net dự đoán xác suất cho từng patch, pixel là xây dựng khi xác suất lớn hơn 0,5.</li>
+      <li>Tỉ lệ xây dựng và diện tích được tính trên pixel có dữ liệu. Diện tích chỉ có khi ảnh dùng hệ chiếu mét.</li>
+    </ol>
+  </section>
+
+</main>
+
+<footer>Đồ án chuyên ngành Công nghệ phần mềm · Sinh viên: Tằng Minh Hào</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const drop = $("drop"), fileIn = $("file"), runBtn = $("run");
+let file = null, maskUrl = null;
+
+const fmtSize = b => b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB";
+const pct = x => (x * 100).toFixed(1) + "%";
+const km2 = x => x == null ? "Không tính được" : x.toLocaleString("vi-VN", {maximumFractionDigits: 2}) + " km²";
+
+function showErr(m) { $("err").textContent = m; $("err").hidden = false; }
+function hideErr() { $("err").hidden = true; }
+
+function setFile(f) {
+  if (!f) return;
+  if (!/\.(tif|tiff)$/i.test(f.name)) { showErr("Chỉ chấp nhận tệp .tif hoặc .tiff."); return; }
+  file = f;
+  $("fname").textContent = f.name;
+  $("fsize").textContent = fmtSize(f.size);
+  $("finfo").hidden = false;
+  runBtn.disabled = false;
+  hideErr();
+}
+
+function setLoading(on) {
+  runBtn.disabled = on || !file;
+  runBtn.innerHTML = on ? '<span class="spin"></span> Đang xử lý...' : "Chạy dự đoán";
+  $("status").textContent = on ? "Ảnh lớn có thể mất vài phút trên CPU, vui lòng không đóng trang." : "";
+}
+
+drop.addEventListener("click", () => fileIn.click());
+drop.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); }
+});
+fileIn.addEventListener("change", () => setFile(fileIn.files[0]));
+["dragenter", "dragover"].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+
+function render(d) {
+  $("mname").textContent = "Kết quả: " + d.method;
+
+  $("sRatio").textContent = pct(d.valid_ratio);
+  $("sRatioNote").textContent = "Trên " + d.valid_pixels.toLocaleString("vi-VN") + " pixel có dữ liệu";
+
+  $("sKm2").textContent = km2(d.built_km2);
+  $("sKm2Note").textContent = d.built_km2 == null ? "Ảnh chưa dùng hệ chiếu mét" : "Tính từ kích thước pixel";
+
+  $("sCov").textContent = pct(d.coverage);
+  $("sCovNote").textContent = km2(d.valid_km2) + " có dữ liệu";
+
+  $("sThr").textContent = d.threshold == null ? "Không áp dụng" : d.threshold.toFixed(3);
+  $("sThrNote").textContent = d.threshold == null ? "Phương pháp học sâu" : "Ngưỡng tự động trên pixel có dữ liệu";
+
+  $("meta").textContent = `${d.width} × ${d.height} px · Hệ tọa độ: ${d.crs}`;
+
+  const png = "data:image/png;base64," + d.preview_png_base64;
+  $("prev").src = png;
+  $("dlPng").href = png;
+
+  if (maskUrl) URL.revokeObjectURL(maskUrl);
+  const bin = atob(d.mask_geotiff_base64);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  maskUrl = URL.createObjectURL(new Blob([bytes], {type: "image/tiff"}));
+  $("dlMask").href = maskUrl;
+
+  $("results").hidden = false;
+  $("results").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+runBtn.addEventListener("click", async () => {
+  if (!file) return;
+  hideErr();
+  setLoading(true);
+
+  const form = new FormData();
+  form.append("file", file);
+  form.append("method", document.querySelector('input[name="method"]:checked').value);
+
+  try {
+    const res = await fetch("/api/predict", {method: "POST", body: form});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `Máy chủ trả lỗi ${res.status}.`);
+    render(data);
+  } catch (e) {
+    showErr(e instanceof TypeError
+      ? "Không kết nối được máy chủ. Kiểm tra uvicorn có đang chạy không."
+      : e.message);
+  } finally {
+    setLoading(false);
+  }
+});
+</script>
+</body>
+</html>

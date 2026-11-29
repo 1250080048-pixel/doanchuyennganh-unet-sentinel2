@@ -1,0 +1,25 @@
+{
+  "vung_kiem_tra": {
+    "hang": [
+      385,
+      502
+    ],
+    "so_pixel": 58032
+  },
+  "ti_le_xay_dung_nhan": 0.6959,
+  "ti_le_xay_dung_unet": 0.7429,
+  "ti_le_xay_dung_unet_hau_xu_ly": 0.749,
+  "ti_le_xay_dung_nguong_ndbi": 0.6971,
+  "unet": {
+    "IoU": 0.7814,
+    "F1": 0.8773
+  },
+  "unet_hau_xu_ly": {
+    "IoU": 0.7782,
+    "F1": 0.8753
+  },
+  "nguong_ndbi": {
+    "IoU": 0.9982,
+    "F1": 0.9991
+  }
+}
