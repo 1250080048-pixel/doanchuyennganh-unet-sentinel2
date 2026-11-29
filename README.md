@@ -106,7 +106,7 @@ Nếu muốn tái lập đúng môi trường đã dùng, cài từ `requirement
 
 \- Nhãn sửa tay (`data/label.tif`), nhãn từ ngưỡng Otsu (`data/baseline\_poly.gpkg`) và ranh giới khu thử nghiệm (`data/hcmc\_cu\_boundary\_v2.geojson`) có sẵn trong repo.
 
-\- Ảnh `hcmc\_cu\_s2\_v2.tif` (312 MB) không lưu trên GitHub. Tải tại: \[link Google Drive]. Đặt vào thư mục `data/`.
+\- Ảnh `hcmc\_cu\_s2\_v2.tif` (312 MB) không lưu trên GitHub. Tải tại: \[https://drive.google.com/drive/folders/1nLyS_xBgbVqACs767SnXkOCvju7m1MXK?usp=drive_link]. hcmc_cu_s2_v2.tif → đặt vào data/ scene_utm.tif → đặt vào data/ best_model.pth → đặt vào outputs/
 
 \- Trọng số mô hình `best\_model.pth` (98 MB) tải tại: \[link Google Drive]. Đặt vào thư mục `outputs/`.
 
