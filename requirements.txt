@@ -1,0 +1,23 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+fastapi==0.162.0
+uvicorn==0.54.0
+python-multipart==0.0.33
+torch==2.15.0+cpu
+torchvision==0.29.2
+segmentation_models_pytorch==0.6.0
+timm==1.0.31
+rasterio==1.5.2
+geopandas==1.2.0
+shapely==2.2.0
+pyproj==3.8.0
+scikit-image==0.26.0
+scipy==1.18.1
+numpy==2.5.4
+pandas==3.1.1
+pillow==13.0.0
+tifffile==2026.10.15
+matplotlib==3.11.2
+PyYAML==6.0.3
+tqdm==4.70.1
+affine==3.0.1
